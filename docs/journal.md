@@ -51,7 +51,7 @@ in `docs/free-hosting-plan.md` and tracked by issue #103; no web deployment is
 claimed. The initial implementation passed 241 local Windows tests (3 skipped)
 and Windows/Linux CI; the guide and route follow-up receive focused validation.
 
-The dashboard also offers **Copier l'inventaire dans le cloud**, with a background
+The dashboard also offers **Copier l’inventaire dans le cloud**, with a background
 operation, progress/result message, same-origin POST protection and no provider
 output in the UI. The action copies existing data without collecting Steam
 prices. Four collection/cloud-controller tests passed, and a real button click
@@ -709,4 +709,3 @@ Added source-ID successor proposals with before/after evidence and explicit
 review for renames, variant changes and removals. No automatic identity or price
 migration. Two synthetic tests passed, including read-only school CLI execution.
 Real source continuity remains a reviewer responsibility.
-

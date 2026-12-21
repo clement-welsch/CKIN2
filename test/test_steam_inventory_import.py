@@ -63,7 +63,7 @@ class SteamInventoryImportTests(unittest.TestCase):
 
     def test_missing_identity_fields_cannot_match_each_other_or_modify_inventory(self):
         for field in ("classid", "instanceid"):
-            for invalid in (None, "", "None", "�", 10):
+            for invalid in (None, "", "None", "²", 10):
                 with self.subTest(field=field, invalid=invalid), tempfile.TemporaryDirectory() as directory:
                     root = Path(directory)
                     export = export_fixture()

@@ -1,6 +1,6 @@
 # Local dashboard (#37)
 
-The **Copier l'inventaire dans le cloud** button publishes saved inventory and
+The **Copier l’inventaire dans le cloud** button publishes saved inventory and
 history through the configured cloud connection. It runs in the background and
 shows its result without changing filters or collecting Steam prices. Repeated
 clicks cannot start overlapping dashboard publications; the writer lock also
@@ -19,7 +19,7 @@ Do not expose the server through a proxy or port forwarding.
 
 ## Steam price refresh
 
-Click **Mettre � jour les prix Steam** to run the existing `update_portfolio.py
+Click **Mettre à jour les prix Steam** to run the existing `update_portfolio.py
 home` workflow in the background against the dashboard's data root. It collects
 the entire portfolio (independent of displayed filters), writes successful price
 observations and replaces the current monthly global snapshot. Page loads alone
