@@ -28,7 +28,11 @@ the current page when it finishes, preserving filters. Historical date filters
 still select historical prices.
 
 The status reports success, partial coverage or failure, with expandable command
-output. Failed observations retain valid older prices. Repeated clicks cannot
+output. Home collection creates or extends the private market catalog. Missing
+exact mappings are skipped and reported as `unmapped`, separately from failed
+requests; either condition makes the run partial. Review the catalog's blank
+non-case entries once; quantities never come from the price catalog. Failed
+observations retain valid older prices. Repeated clicks cannot
 start another dashboard collection while one is running; the existing process
 lock also prevents overlap with scheduled or terminal collection. Refresh uses
 a same-origin POST; GET requests never initiate collection. Restart an already

@@ -94,6 +94,7 @@ def scheduled(root=ROOT, environment="school", *, config=None, due=False,
             collection = result["collection"]
             updated = int(collection.outcome.eq("updated").sum()) if "outcome" in collection else 0
             failed = int(collection.outcome.eq("failed").sum()) if "outcome" in collection else 0
+            unmapped = int(collection.outcome.eq("unmapped").sum()) if "outcome" in collection else 0
             stale = int((collection.age_days > config["stale_days"]).sum()) if "age_days" in collection else 0
             missing = int(collection.unit_price.isna().sum()) if "unit_price" in collection else 0
             streak = state.get("failure_streak", 0) + 1 if result["code"] else 0
@@ -110,7 +111,7 @@ def scheduled(root=ROOT, environment="school", *, config=None, due=False,
                 next_due = max([next_due, *deferrals])
             event = dict(started=started, ended=ended.isoformat(),
                          local_end=ended.astimezone(ZoneInfo(config["timezone"])).isoformat(),
-                         code=result["code"], updated=updated, failed=failed, stale=stale,
+                         code=result["code"], updated=updated, failed=failed, unmapped=unmapped, stale=stale,
                          missing=missing, outcomes=dict(Counter(o["kind"] for o in transport.outcomes)),
                          interrupted_previous=interrupted,
                          failed_stages=[s["stage"] for s in result["stages"] if s["status"] == "failed"],
@@ -122,7 +123,7 @@ def scheduled(root=ROOT, environment="school", *, config=None, due=False,
                                     last_success=ended.isoformat() if result["code"] == 0 else state.get("last_success"),
                                     last_end=ended.isoformat()))
             (root / "data/runtime/collection-active.json").unlink()
-            print(f"Collection exit={result['code']}; updated={updated}; failed={failed}; next={event['next_due']}")
+            print(f"Collection exit={result['code']}; updated={updated}; failed={failed}; unmapped={unmapped}; next={event['next_due']}")
             return result["code"]
     except CollectionBusy:
         print("Collection already active; skipped")

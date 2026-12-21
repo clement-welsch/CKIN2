@@ -10,7 +10,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from portfolio_data import CATEGORIES, HOLDINGS, PRICES, identity, load_holdings, load_prices
-from update_market_prices import catalog_template, collect, validate_catalog
+from update_market_prices import catalog_template, collect, plan_catalog, validate_catalog
 
 
 def fixture(root):
@@ -29,6 +29,38 @@ def fixture(root):
 
 
 class MarketTests(unittest.TestCase):
+    def test_incremental_catalog_preserves_reviewed_and_historical_mappings(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture(root)
+            target = root / "data/processed"
+            original = pd.read_csv(target / "market_catalog.csv")
+            inv = pd.read_csv(target / "drop_cases_inventory.csv")
+            inv.loc[0, "case_name"] = "New Terminal"
+            inv.to_csv(target / "drop_cases_inventory.csv", index=False)
+            holdings, _ = load_holdings(root)
+            draft, changed = plan_catalog(root, holdings)
+            self.assertTrue(changed)
+            self.assertEqual(draft.iloc[-1].market_hash_name, "New Terminal")
+            pd.testing.assert_frame_equal(draft.iloc[:-1].reset_index(drop=True), original)
+            draft.to_csv(target / "market_catalog.csv", index=False)
+            _, changed = plan_catalog(root, holdings)
+            self.assertFalse(changed)
+
+    def test_duplicate_historical_mapping_is_rejected_before_collection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture(root)
+            target = root / "data/processed/market_catalog.csv"
+            catalog = pd.read_csv(target)
+            historical = dict(item_id=identity("case", "Old"), category="case", item_name="Old",
+                              market_hash_name="Recoil Case")
+            pd.concat([catalog, pd.DataFrame([historical])], ignore_index=True).to_csv(target, index=False)
+            before = target.read_bytes()
+            with self.assertRaises(ValueError):
+                collect(root, "home", fetch=lambda _: self.fail("No network allowed"))
+            self.assertEqual(before, target.read_bytes())
+
     def test_all_categories_exact_names_metadata_and_idempotence(self):
         with tempfile.TemporaryDirectory() as directory, contextlib.redirect_stdout(io.StringIO()):
             root = Path(directory)

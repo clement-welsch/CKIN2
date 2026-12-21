@@ -23,9 +23,11 @@ Input and legacy history paths cannot be used as the snapshot output.
 ## Execution order and dates
 
 1. Validate inventories, all saved price inputs and any existing global history.
-   At least one inventory file must be imported. Home also validates every
-   current catalog mapping before any request or data write.
-2. Collect prices using the existing collector. The unified home workflow records
+   At least one inventory file must be imported. Home also validates the draft
+   catalog before any request or data write; missing exact mappings are allowed.
+2. Create or extend the private catalog if necessary and collect mapped prices.
+   Unmapped identities are explicitly skipped, without guessing listing variants.
+   The unified home workflow records
    each successful observation at its actual local collection time, rather than
    assigning all observations the start time. Existing collector callers retain
    their original fixed-timestamp behavior unless they supply the new clock.
@@ -42,7 +44,7 @@ the historical report. No data files are written in school mode.
 
 - Exit **0**: complete current coverage, no collection failure and no held price
   older than 24 hours.
-- Exit **1**: partial result, including a failed collection, missing category,
+- Exit **1**: partial result, including an unmapped listing, failed collection, missing category,
   unknown quantity, missing held price or held price older than 24 hours.
 - Exit **2**: validation, I/O or processing failure. The stage summary identifies
   the failure and all successfully completed stages. Invalid CLI arguments also

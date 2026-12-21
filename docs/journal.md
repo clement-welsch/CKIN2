@@ -10,6 +10,22 @@ limitations. Clearly distinguish planned work, work in review and merged changes
 Keep personal inventory data, credentials and private notebook outputs out of
 the journal.
 
+## 2026-12-21 - Incremental private price catalog (#109)
+
+Branch `codex/incremental-price-catalog`. Home collection and the standalone
+catalog synchronization create or extend the local catalog without changing
+inventory quantities. Case/terminal names use the existing deterministic
+convention; other exact listings require owner review. Unmapped items are
+reported separately from failed Steam requests and make a home run partial.
+Existing and historical mappings are preserved. Visible inventory observations
+may use reviewed entries of a draft; complete owner replacement stays strict.
+
+Focused synthetic collection, workflow, Steam inventory, dashboard, scheduling
+and community tests pass on Windows (55 tests). A synthetic CLI smoke test
+confirmed catalog initialization and byte-preserving repeat synchronization.
+Live Steam price acquisition and the user's private listing mappings have not
+been validated by this code change. No personal data was included.
+
 ## 2026-11-12 - Automatic private cloud publication (in review)
 
 Branch: `codex/automatic-cloud-publication`, following cloud snapshots PR #101.
