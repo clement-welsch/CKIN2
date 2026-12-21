@@ -28,6 +28,18 @@ def owner_export_fixture():
 
 
 class SteamInventoryImportTests(unittest.TestCase):
+    def test_draft_catalog_is_usable_for_visible_observations_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            catalog = pd.concat([catalog_fixture(), pd.DataFrame([dict(
+                item_id=identity("skin", "Unknown wear"), category="skin",
+                item_name="Unknown wear", market_hash_name="")])], ignore_index=True)
+            plan = preview(export_fixture(), catalog, root)
+            self.assertEqual(plan["observed_holdings"][0]["quantity"], 2)
+            self.assertEqual(plan["holdings"], [])
+            with self.assertRaises(ValueError):
+                preview(owner_export_fixture(), catalog, root)
+
     def test_account_breakdown_preserves_empty_unknown_and_duplicate_assets(self):
         first, second, empty = export_fixture(), export_fixture(), export_fixture()
         second['account_id'] = 'unknown'
@@ -51,7 +63,7 @@ class SteamInventoryImportTests(unittest.TestCase):
 
     def test_missing_identity_fields_cannot_match_each_other_or_modify_inventory(self):
         for field in ("classid", "instanceid"):
-            for invalid in (None, "", "None", "²", 10):
+            for invalid in (None, "", "None", "�", 10):
                 with self.subTest(field=field, invalid=invalid), tempfile.TemporaryDirectory() as directory:
                     root = Path(directory)
                     export = export_fixture()

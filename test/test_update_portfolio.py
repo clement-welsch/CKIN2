@@ -29,6 +29,32 @@ class WorkflowTests(unittest.TestCase):
             self.execute(root, fetch=lambda _: 5)
             self.assertEqual(before, {p: p.read_bytes() for p in root.rglob("*.csv")})
 
+    def test_missing_catalog_bootstraps_cases_and_leaves_other_prices_unmapped(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            fixture(root)
+            target = root / "data/processed"
+            (target / "market_catalog.csv").unlink()
+            before = {p: p.read_bytes() for p in target.glob("*_inventory.csv")}
+            calls = []
+            result = self.execute(root, fetch=lambda name: calls.append(name) or 5)
+            self.assertEqual(calls, ["Recoil Case"])
+            self.assertEqual(result["code"], PARTIAL)
+            self.assertEqual(result["stages"][1]["unmapped_items"], 5)
+            self.assertEqual(result["stages"][1]["failed_items"], 0)
+            self.assertEqual(result["collection"].outcome.eq("unmapped").sum(), 5)
+            self.assertEqual(len(pd.read_csv(target / "market_observations.csv")), 1)
+            catalog = pd.read_csv(target / "market_catalog.csv")
+            self.assertEqual(catalog.market_hash_name.isna().sum(), 5)
+            self.assertEqual(before, {p: p.read_bytes() for p in target.glob("*_inventory.csv")})
+            self.assertTrue((target / "global_inventory_history.csv").exists())
+            catalog.loc[catalog.category.eq("skin"), "market_hash_name"] = "AK-47 | Redline (Field-Tested)"
+            catalog.to_csv(target / "market_catalog.csv", index=False)
+            calls.clear()
+            result = self.execute(root, fetch=lambda name: calls.append(name) or 6)
+            self.assertCountEqual(calls, ["Recoil Case", "AK-47 | Redline (Field-Tested)"])
+            self.assertEqual(result["stages"][1]["unmapped_items"], 4)
+
     def test_partial_collection_retains_previous_prices_and_marks_status(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

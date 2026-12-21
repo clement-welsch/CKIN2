@@ -12,7 +12,7 @@ import pandas as pd
 
 from collection_runtime import collection_lock
 from portfolio_data import CATEGORIES, HOLDINGS, ROOT, _parse_dates, load_holdings, validate_holdings
-from update_market_prices import validate_catalog
+from update_market_prices import reviewed_catalog, validate_catalog
 from cloud_inventory import auto_publish
 
 
@@ -188,7 +188,10 @@ def observation_differences(old, observed):
 def preview(export, catalog, root=ROOT):
     assets, account_ids, account_dates, account_scope = export_selection(export)
     inventory_scope, account_sources = coverage(export)
-    validate_catalog(catalog, catalog.assign(quantity=0)[HOLDINGS])
+    if inventory_scope == 'full_portfolio':
+        validate_catalog(catalog, catalog.assign(quantity=0)[HOLDINGS])
+    else:
+        catalog = reviewed_catalog(catalog)
     before = state(root)
     mapping = catalog[["market_hash_name", *HOLDINGS[:3]]]
     matched = assets.merge(mapping, on="market_hash_name", how="left", validate="many_to_one")

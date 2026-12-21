@@ -9,7 +9,7 @@ import pandas as pd
 
 from global_snapshots import COLUMNS, build_snapshot, save_snapshot, validate_snapshots, value_snapshots
 from portfolio_data import FILES, ROOT, _parse_dates, load_holdings, load_prices
-from update_market_prices import collect, validate_catalog
+from update_market_prices import collect, plan_catalog
 
 SUCCESS, PARTIAL, FAILURE = 0, 1, 2
 
@@ -54,7 +54,7 @@ def _run(root=ROOT, environment="school", *, date=None, snapshot_path=None,
             raise ValueError("No inventory files imported; check --root")
         load_prices(root, holdings)  # Validate all source histories BEFORE network or writes.
         if environment == "home":
-            validate_catalog(pd.read_csv(root / "data/processed/market_catalog.csv"), holdings)
+            plan_catalog(root, holdings)
         history = validate_snapshots(pd.read_csv(target)) if target.exists() else pd.DataFrame(columns=COLUMNS)
         stages.append(dict(stage=stage, status="ok", timestamp=started))
 
@@ -62,8 +62,9 @@ def _run(root=ROOT, environment="school", *, date=None, snapshot_path=None,
         collection = collect(root, environment, now=started if environment == "home" else requested,
                              fetch=fetch, pause=pause, clock=clock if environment == "home" else None)
         failed = int(collection.outcome.eq("failed").sum())
-        stages.append(dict(stage=stage, status="partial" if failed else "ok" if environment == "home" else "read_only",
-                           failed_items=failed))
+        unmapped = int(collection.outcome.eq("unmapped").sum())
+        stages.append(dict(stage=stage, status="partial" if failed or unmapped else "ok" if environment == "home" else "read_only",
+                           failed_items=failed, unmapped_items=unmapped))
 
         stage = "snapshot"
         observed_at = _parse_dates(pd.Series([clock()]), "snapshot clock").iloc[0] if environment == "home" else requested
@@ -79,7 +80,7 @@ def _run(root=ROOT, environment="school", *, date=None, snapshot_path=None,
         _, historical = value_snapshots(history.loc[history.snapshot_date.le(observed_at)] if not history.empty else history, prices)
         incomplete = current.total_value.isna().any()
         stale = bool((detail.loc[detail.state.eq("holdings") & detail.quantity.ne(0), "price_age_days"] > 1).any())
-        status = PARTIAL if failed or incomplete or stale else SUCCESS
+        status = PARTIAL if failed or unmapped or incomplete or stale else SUCCESS
         stages.append(dict(stage=stage, status="partial" if status == PARTIAL else "ok", timestamp=observed_at))
         print("\nCurrent portfolio (gross EUR; N/A means incomplete)")
         print(current.to_string(index=False, na_rep="N/A"))

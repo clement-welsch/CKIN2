@@ -10,6 +10,22 @@ limitations. Clearly distinguish planned work, work in review and merged changes
 Keep personal inventory data, credentials and private notebook outputs out of
 the journal.
 
+## 2026-12-21 - Incremental private price catalog (#109)
+
+Branch `codex/incremental-price-catalog`. Home collection and the standalone
+catalog synchronization create or extend the local catalog without changing
+inventory quantities. Case/terminal names use the existing deterministic
+convention; other exact listings require owner review. Unmapped items are
+reported separately from failed Steam requests and make a home run partial.
+Existing and historical mappings are preserved. Visible inventory observations
+may use reviewed entries of a draft; complete owner replacement stays strict.
+
+Focused synthetic collection, workflow, Steam inventory, dashboard, scheduling
+and community tests pass on Windows (55 tests). A synthetic CLI smoke test
+confirmed catalog initialization and byte-preserving repeat synchronization.
+Live Steam price acquisition and the user's private listing mappings have not
+been validated by this code change. No personal data was included.
+
 ## 2026-11-12 - Automatic private cloud publication (in review)
 
 Branch: `codex/automatic-cloud-publication`, following cloud snapshots PR #101.
@@ -35,7 +51,7 @@ in `docs/free-hosting-plan.md` and tracked by issue #103; no web deployment is
 claimed. The initial implementation passed 241 local Windows tests (3 skipped)
 and Windows/Linux CI; the guide and route follow-up receive focused validation.
 
-The dashboard also offers **Copier l’inventaire dans le cloud**, with a background
+The dashboard also offers **Copier l'inventaire dans le cloud**, with a background
 operation, progress/result message, same-origin POST protection and no provider
 output in the UI. The action copies existing data without collecting Steam
 prices. Four collection/cloud-controller tests passed, and a real button click
@@ -693,3 +709,4 @@ Added source-ID successor proposals with before/after evidence and explicit
 review for renames, variant changes and removals. No automatic identity or price
 migration. Two synthetic tests passed, including read-only school CLI execution.
 Real source continuity remains a reviewer responsibility.
+

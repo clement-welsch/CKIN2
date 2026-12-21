@@ -1,6 +1,6 @@
 # Local dashboard (#37)
 
-The **Copier l’inventaire dans le cloud** button publishes saved inventory and
+The **Copier l'inventaire dans le cloud** button publishes saved inventory and
 history through the configured cloud connection. It runs in the background and
 shows its result without changing filters or collecting Steam prices. Repeated
 clicks cannot start overlapping dashboard publications; the writer lock also
@@ -19,7 +19,7 @@ Do not expose the server through a proxy or port forwarding.
 
 ## Steam price refresh
 
-Click **Mettre à jour les prix Steam** to run the existing `update_portfolio.py
+Click **Mettre � jour les prix Steam** to run the existing `update_portfolio.py
 home` workflow in the background against the dashboard's data root. It collects
 the entire portfolio (independent of displayed filters), writes successful price
 observations and replaces the current monthly global snapshot. Page loads alone
@@ -28,7 +28,11 @@ the current page when it finishes, preserving filters. Historical date filters
 still select historical prices.
 
 The status reports success, partial coverage or failure, with expandable command
-output. Failed observations retain valid older prices. Repeated clicks cannot
+output. Home collection creates or extends the private market catalog. Missing
+exact mappings are skipped and reported as `unmapped`, separately from failed
+requests; either condition makes the run partial. Review the catalog's blank
+non-case entries once; quantities never come from the price catalog. Failed
+observations retain valid older prices. Repeated clicks cannot
 start another dashboard collection while one is running; the existing process
 lock also prevents overlap with scheduled or terminal collection. Refresh uses
 a same-origin POST; GET requests never initiate collection. Restart an already

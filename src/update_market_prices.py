@@ -3,6 +3,7 @@
 import argparse
 from datetime import datetime
 from math import isfinite
+from pathlib import Path
 import time
 
 import pandas as pd
@@ -37,6 +38,37 @@ def validate_catalog(catalog, holdings):
     return merged
 
 
+def reviewed_catalog(catalog):
+    """Validate draft rows too, but expose only exact, nonblank mappings."""
+    if not set(CATALOG).issubset(catalog) or catalog.item_id.duplicated().any():
+        raise ValueError("Catalog requires unique item_id and exact listing columns")
+    validate_holdings(catalog.assign(quantity=0)[HOLDINGS])
+    names = catalog.market_hash_name
+    blank = names.isna() | names.eq("")
+    mapped = catalog.loc[~blank].copy()
+    validate_catalog(mapped, mapped.assign(quantity=0)[HOLDINGS])
+    return mapped
+
+
+def plan_catalog(root, holdings):
+    """Extend the draft without changing reviewed or historical identities."""
+    path = Path(root) / "data/processed/market_catalog.csv"
+    template = catalog_template(holdings)
+    if not path.exists():
+        reviewed_catalog(template)
+        return template, True
+    catalog = pd.read_csv(path, keep_default_na=False)
+    reviewed_catalog(catalog)
+    new = template.loc[~template.item_id.isin(catalog.item_id)]
+    result = pd.concat([catalog, new], ignore_index=True) if not new.empty else catalog.copy()
+    # Only the existing deterministic case/terminal convention is automated.
+    cases = template.loc[template.category.eq("case")].set_index("item_id").market_hash_name
+    blank_cases = result.market_hash_name.eq("") & result.item_id.isin(cases.index)
+    result.loc[blank_cases, "market_hash_name"] = result.loc[blank_cases, "item_id"].map(cases)
+    reviewed_catalog(result)
+    return result, not result.equals(catalog)
+
+
 def collect(root=ROOT, environment="school", *, now=None, fetch=None, pause=time.sleep, clock=None):
     if environment not in ("school", "home"):
         raise ValueError("Unknown environment")
@@ -48,7 +80,13 @@ def collect(root=ROOT, environment="school", *, now=None, fetch=None, pause=time
     history = validate_prices(pd.read_csv(target)) if target.exists() else pd.DataFrame(columns=PRICES)
     rows, outcomes = [], {}
     if environment == "home":
-        catalog = validate_catalog(pd.read_csv(root / "data/processed/market_catalog.csv"), holdings)
+        draft, changed = plan_catalog(root, holdings)
+        mapped = reviewed_catalog(draft)
+        catalog = holdings[HOLDINGS[:3]].merge(mapped[CATALOG], on=HOLDINGS[:3], validate="one_to_one")
+        # Missing mappings are not requests, and are not failed Steam responses.
+        outcomes = dict.fromkeys(holdings.item_id, "unmapped")
+        if changed:
+            atomic_csv(draft, root / "data/processed/market_catalog.csv")
         fetch = fetch or fetch_market_price
         for index, row in enumerate(catalog.itertuples(index=False)):
             price = fetch(row.market_hash_name)
@@ -78,7 +116,8 @@ def collect(root=ROOT, environment="school", *, now=None, fetch=None, pause=time
     print(report.to_string(index=False, na_rep="N/A"))
     for category, group in report.groupby("category"):
         print(f"{category}: {group.unit_price.notna().sum()}/{len(group)} priced; "
-              f"{group.outcome.eq('failed').sum()} failed; oldest price age={group.age_days.max()} days")
+              f"{group.outcome.eq('failed').sum()} failed; {group.outcome.eq('unmapped').sum()} unmapped; "
+              f"oldest price age={group.age_days.max()} days")
     return report
 
 
@@ -86,13 +125,30 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("environment", choices=["home", "school"])
     parser.add_argument("--init-catalog", action="store_true", help="Write a NEW catalog template; review non-case mappings")
+    parser.add_argument("--sync-catalog", action="store_true", help="Extend catalog without collecting prices")
+    parser.add_argument("--root", type=Path, default=ROOT)
     args = parser.parse_args()
-    if args.init_catalog:
+    if args.init_catalog or args.sync_catalog:
         if args.environment != "home":
             parser.error("school is read-only")
-        path = ROOT / "data/processed/market_catalog.csv"
-        if path.exists():
-            parser.error("Catalog already exists; preserve and edit its mappings manually")
-        atomic_csv(catalog_template(load_holdings()[0]), path)
+        from collection_runtime import collection_lock
+        path = args.root / "data/processed/market_catalog.csv"
+        with collection_lock(args.root):
+            if args.init_catalog and path.exists():
+                parser.error("Catalog already exists; use --sync-catalog to extend it")
+            holdings, imported = load_holdings(args.root)
+            if not imported:
+                parser.error("No inventory files imported; check --root")
+            draft, changed = plan_catalog(args.root, holdings)
+            if changed:
+                atomic_csv(draft, path)
+            pending = draft.loc[draft.item_id.isin(holdings.item_id) & draft.market_hash_name.eq("")]
+            print(f"Unmapped current items: {len(pending)}")
+            print(pending[["category", "item_name"]].to_string(index=False))
     else:
-        collect(environment=args.environment)
+        if args.environment == "home":
+            from collection_runtime import collection_lock
+            with collection_lock(args.root):
+                collect(args.root, environment=args.environment)
+        else:
+            collect(args.root, environment=args.environment)

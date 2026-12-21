@@ -3,20 +3,29 @@
 Run from the repository root after the existing CSV conversion:
 
 ```powershell
-python src/update_market_prices.py home --init-catalog
-# Review data/processed/market_catalog.csv before the first collection.
+python src/update_market_prices.py home --sync-catalog
+# Fill the blank market_hash_name cells with reviewed exact Steam listings.
 python src/update_market_prices.py home
 python src/update_market_prices.py school
 ```
 
-The catalog is private, ignored data. Non-case listing names are deliberately
-blank in a new template: enter each exact Steam market_hash_name including wear,
+The catalog is private, ignored data. Home collection creates or extends it
+automatically; `--sync-catalog` does the same without network requests. Reviewed
+and historical mappings are preserved. Non-case listing names are deliberately
+blank until the owner enters an exact Steam market_hash_name including wear,
 StatTrak/Souvenir and other listing variants. Case names preserve the existing
-Case/Terminal convention. The collector rejects blank, stale, duplicate or
-ambiguous mappings before contacting Steam. When the inventory changes, edit
-the catalog to cover its current identities; initialization never overwrites it.
-Keep mappings for previously owned items: they classify historical others prices
-after an item leaves the current inventory. Only current items are collected.
+Case/Terminal convention. Malformed identities and duplicate nonblank listings
+are rejected before contacting Steam. Blank mappings are reported as `unmapped`
+and skipped; a unified run returns partial even if older prices exist. A failed
+request is separately reported as `failed`. Keep mappings for previously owned
+items: they classify historical others prices after an item leaves the current
+inventory. Only current items are collected. Explicit complete Steam inventory
+replacement still requires a fully reviewed catalog.
+
+Portfolio quantities remain independent of listing names. Update personal
+inventory CSVs manually when acquisitions/sales occur, including quantities in
+storage units and both accounts. Do not copy visible Steam counts over known
+holdings. Catalog synchronization never writes inventories or purchase data.
 
 Identity is UUID5 of the exact category and item name. Renaming an object changes
 its identity; there is no fuzzy matching. The new file market_observations.csv

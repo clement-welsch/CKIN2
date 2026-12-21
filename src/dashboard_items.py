@@ -10,7 +10,7 @@ from dashboard_categories import acquisition_references
 from global_snapshots import build_snapshot, value_snapshots
 from market_universe import load_release, timestamp
 from portfolio_data import CATEGORIES, FILES, HOLDINGS, PRICES, _parse_dates, _parse_numbers, identity, validate_prices
-from update_market_prices import validate_catalog
+from update_market_prices import reviewed_catalog
 
 KEYS = ["item_id", "category", "item_name"]
 
@@ -21,8 +21,7 @@ def item_registry(root, known, prices, cutoff):
     frames = [known[KEYS], prices[KEYS]]
     catalog_path = root / "data/processed/market_catalog.csv"
     if catalog_path.exists():
-        catalog = pd.read_csv(catalog_path)
-        validate_catalog(catalog, catalog.assign(quantity=0)[HOLDINGS])
+        catalog = reviewed_catalog(pd.read_csv(catalog_path, keep_default_na=False))
         frames.append(catalog.assign(metadata_source="Reviewed local catalog", metadata_revision=None))
     for path in sorted((root / "data/market/releases").glob("*.json")):
         header = json.loads(path.read_text(encoding="utf-8"))

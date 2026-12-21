@@ -10,7 +10,7 @@ import pandas as pd
 
 from portfolio_data import HOLDINGS, ROOT, validate_prices
 from market_universe import timestamp
-from update_market_prices import validate_catalog
+from update_market_prices import reviewed_catalog, validate_catalog
 
 EXTRACTOR = "reviewed-aliases-v1"
 SIGNALS = ["signal_id", "video_id", "channel_id", "content_group", "published_at", "collected_at",
@@ -255,7 +255,7 @@ def research(root=ROOT, as_of=None):
                     evaluation=None, channels=pd.DataFrame(), signals=pd.DataFrame(columns=SIGNALS), coverage=pd.DataFrame(), backtests=pd.DataFrame(), scores=pd.DataFrame(), audit=pd.DataFrame())
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     aliases = json.loads((directory / "aliases.json").read_text(encoding="utf-8"))
-    catalog = pd.read_csv(root / "data/processed/market_catalog.csv")
+    catalog = reviewed_catalog(pd.read_csv(root / "data/processed/market_catalog.csv", keep_default_na=False))
     annotations_path = directory / "annotations.json"
     annotations = json.loads(annotations_path.read_text(encoding="utf-8")) if annotations_path.exists() else {}
     signals, coverage = extract(manifest, aliases, catalog, directory, annotations)
